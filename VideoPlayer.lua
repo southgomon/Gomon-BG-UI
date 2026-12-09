@@ -31,26 +31,7 @@ return function(G)
 		return not ok or value
 	end
 
-	local function loadSheet(index)
-		local fileName = Assets.Path(("gomon_hd2_sheet_%d.jpg"):format(index))
-		local cached = false
-
-		if isfile(fileName) then
-			local ok, data = pcall(readfile, fileName)
-			cached = ok and isValidSheet(data)
-		end
-
-		if not cached then
-			local url = VideoConfig.BaseUrl .. ("hd2_sheet_%d.jpg"):format(index)
-			local ok, data = pcall(game.HttpGet, game, url)
-
-			if not ok or not isValidSheet(data) then
-				return nil
-			end
-
-			pcall(writefile, fileName, data)
-		end
-
+	local function toAsset(fileName)
 		local ok, asset = pcall(getcustomasset, fileName)
 
 		if ok and type(asset) == "string" and asset ~= "" then
@@ -58,6 +39,33 @@ return function(G)
 		end
 
 		return nil
+	end
+
+	local function loadSheet(index)
+		local fileName = Assets.Path(("gomon_hd2_sheet_%d.jpg"):format(index))
+
+		if isfile(fileName) then
+			local asset = toAsset(fileName)
+
+			if asset then
+				return asset
+			end
+
+			if type(delfile) == "function" then
+				pcall(delfile, fileName)
+			end
+		end
+
+		local url = VideoConfig.BaseUrl .. ("hd2_sheet_%d.jpg"):format(index)
+		local ok, data = pcall(game.HttpGet, game, url)
+
+		if not ok or not isValidSheet(data) then
+			return nil
+		end
+
+		pcall(writefile, fileName, data)
+
+		return toAsset(fileName)
 	end
 
 	local function createVideoBackground()
