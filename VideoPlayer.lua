@@ -6,6 +6,8 @@ return function(G)
 		Apply = nil
 	}
 
+	local SHEET_PREFIX = "xmas"
+
 	local MIN_SHEET_BYTES = 1000
 	local MAIN_FRAME_ATTEMPTS = 40
 	local WARMUP_FRAMES = 4
@@ -42,7 +44,7 @@ return function(G)
 	end
 
 	local function loadSheet(index)
-		local fileName = Assets.Path(("gomon_hd2_sheet_%d.jpg"):format(index))
+		local fileName = Assets.Path(("gomon_%s_sheet_%d.jpg"):format(SHEET_PREFIX, index))
 
 		if isfile(fileName) then
 			local asset = toAsset(fileName)
@@ -56,7 +58,7 @@ return function(G)
 			end
 		end
 
-		local url = VideoConfig.BaseUrl .. ("hd2_sheet_%d.jpg"):format(index)
+		local url = VideoConfig.BaseUrl .. ("%s_sheet_%d.jpg"):format(SHEET_PREFIX, index)
 		local ok, data = pcall(game.HttpGet, game, url)
 
 		if not ok or not isValidSheet(data) then
