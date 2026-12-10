@@ -44,7 +44,7 @@ return function(G)
 	end
 
 	local function loadSheet(index)
-		local fileName = Assets.Path(("gomon_%s_sheet_%d.jpg"):format(SHEET_PREFIX, index))
+		local fileName = Assets.Path(("zenra_%s_sheet_%d.jpg"):format(SHEET_PREFIX, index))
 
 		if isfile(fileName) then
 			local asset = toAsset(fileName)
@@ -333,7 +333,7 @@ return function(G)
 
 		local function buildBackground()
 			background = Instance.new("Frame")
-			background.Name = "GomonVideoBackground"
+			background.Name = "ZenraVideoBackground"
 			background.Size = UDim2.fromScale(1, 1)
 			background.Position = UDim2.fromScale(0, 0)
 			background.BackgroundTransparency = 1
