@@ -6,7 +6,7 @@ return function(G)
 		Apply = nil
 	}
 
-	local SHEET_PREFIX = "xmas"
+	local SHEET_PREFIX = "bg2"
 
 	local MIN_SHEET_BYTES = 1000
 	local MAIN_FRAME_ATTEMPTS = 40
