@@ -1,5 +1,13 @@
 return function(G)
-	local Assets, ContentProvider, Maid, RunService, Runtime, VideoConfig, WindUI, logWarning, window = G.Assets, G.ContentProvider, G.Maid, G.RunService, G.Runtime, G.VideoConfig, G.WindUI, G.logWarning, G.window
+	local Assets = G.Assets
+	local ContentProvider = G.ContentProvider
+	local Maid = G.Maid
+	local RunService = G.RunService
+	local Runtime = G.Runtime
+	local VideoConfig = G.VideoConfig
+	local WindUI = G.WindUI
+	local logWarning = G.logWarning
+	local window = G.window
 
 	local VideoState = {
 		Enabled = true,
@@ -7,6 +15,19 @@ return function(G)
 	}
 
 	local SHEET_PREFIX = "bg2"
+
+	local httpGet = G.Http and G.Http.Get or function(url)
+		local ok, body = pcall(game.HttpGet, game, url)
+
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+
+		return nil, ok and "empty response" or tostring(body)
+	end
+
+	local SHEET_ATTEMPTS = 3
+	local SHEET_WORKERS = 4
 
 	local MIN_SHEET_BYTES = 1000
 	local MAIN_FRAME_ATTEMPTS = 40
@@ -59,9 +80,9 @@ return function(G)
 		end
 
 		local url = VideoConfig.BaseUrl .. ("%s_sheet_%d.jpg"):format(SHEET_PREFIX, index)
-		local ok, data = pcall(game.HttpGet, game, url)
+		local data = httpGet(url, {Attempts = SHEET_ATTEMPTS, Cache = false})
 
-		if not ok or not isValidSheet(data) then
+		if not isValidSheet(data) then
 			return nil
 		end
 
@@ -311,24 +332,40 @@ return function(G)
 		end
 
 		local function loadAllSheets()
-			local failed = false
+			local nextIndex, active, failed = 1, 0, false
 
-			for index = 1, VideoConfig.SheetCount do
-				if not isRunning() then
-					return false
+			local function worker()
+				while isRunning() do
+					local index = nextIndex
+
+					if index > VideoConfig.SheetCount then
+						break
+					end
+
+					nextIndex = index + 1
+
+					local ok, asset = pcall(loadSheet, index)
+					assets[index] = ok and asset or nil
+
+					if not assets[index] then
+						failed = true
+						logWarning(("Video sheet %d failed to load."):format(index))
+					end
 				end
 
-				assets[index] = loadSheet(index)
-
-				if not assets[index] then
-					failed = true
-					logWarning(("Video sheet %d failed to load."):format(index))
-				end
-
-				task.wait(0.03)
+				active -= 1
 			end
 
-			return not failed
+			for _ = 1, math.min(SHEET_WORKERS, VideoConfig.SheetCount) do
+				active += 1
+				task.spawn(worker)
+			end
+
+			while active > 0 do
+				task.wait(0.05)
+			end
+
+			return isRunning() and not failed
 		end
 
 		local function buildBackground()
