@@ -1,13 +1,13 @@
-return function(ctx)
-	local Assets = ctx.Assets
-	local ContentProvider = ctx.Services.ContentProvider
-	local Log = ctx.Log
-	local Maid = ctx.Maid
-	local RunService = ctx.Services.RunService
-	local Runtime = ctx.Runtime
-	local VideoConfig = ctx.Config.Video
-	local WindUI = ctx.WindUI
-	local window = ctx.Window
+return function(G)
+	local Assets = G.Assets
+	local ContentProvider = G.ContentProvider
+	local Maid = G.Maid
+	local RunService = G.RunService
+	local Runtime = G.Runtime
+	local VideoConfig = G.VideoConfig
+	local WindUI = G.WindUI
+	local logWarning = G.logWarning
+	local window = G.window
 
 	local VideoState = {
 		Enabled = true,
@@ -16,7 +16,15 @@ return function(ctx)
 
 	local SHEET_PREFIX = "bg2"
 
-	local httpGet = ctx.Http.Get
+	local httpGet = G.Http and G.Http.Get or function(url)
+		local ok, body = pcall(game.HttpGet, game, url)
+
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+
+		return nil, ok and "empty response" or tostring(body)
+	end
 
 	local SHEET_ATTEMPTS = 3
 	local SHEET_WORKERS = 4
@@ -85,7 +93,7 @@ return function(ctx)
 
 	local function createVideoBackground()
 		if not supportsAssetFiles() then
-			Log.Warn("Video background skipped: asset storage is not supported.")
+			logWarning("Video background skipped: asset storage is not supported.")
 			return
 		end
 
@@ -341,7 +349,7 @@ return function(ctx)
 
 					if not assets[index] then
 						failed = true
-						Log.Warn(("Video sheet %d failed to load."):format(index))
+						logWarning(("Video sheet %d failed to load."):format(index))
 					end
 				end
 
@@ -420,7 +428,7 @@ return function(ctx)
 
 			if not mainFrame then
 				if Runtime.Active then
-					Log.Warn("Video background: WindUI main frame not found.")
+					logWarning("Video background: WindUI main frame not found.")
 				end
 
 				return
@@ -446,5 +454,5 @@ return function(ctx)
 
 	createVideoBackground()
 
-	ctx.VideoState = VideoState
+	G.VideoState = VideoState
 end
